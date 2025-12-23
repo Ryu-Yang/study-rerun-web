@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rerun Web Viewer Example</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            color: #333;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 900px;
+            width: 100%;
+            text-align: center;
+        }
+        
+        h1 {
+            color: #2d3748;
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .subtitle {
+            color: #718096;
+            margin-bottom: 30px;
+            font-size: 1.1rem;
+        }
+        
+        .viewer-container {
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            overflow: hidden;
+            margin: 30px 0;
+            background: #f7fafc;
+            position: relative;
+        }
+        
+        #viewer-parent {
+            width: 100%;
+            height: 600px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.2rem;
+            color: #4a5568;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 25px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        button.secondary {
+            background: linear-gradient(90deg, #ed8936, #dd6b20);
+            box-shadow: 0 4px 15px rgba(237, 137, 54, 0.4);
+        }
+        
+        button.secondary:hover {
+            box-shadow: 0 6px 20px rgba(237, 137, 54, 0.6);
+        }
+        
+        .info {
+            background: #edf2f7;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 30px;
+            text-align: left;
+        }
+        
+        .info h3 {
+            color: #2d3748;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .info h3::before {
+            content: "ℹ️";
+        }
+        
+        .info p {
+            color: #4a5568;
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+        
+        .code-block {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            overflow-x: auto;
+            margin: 15px 0;
+            text-align: left;
+        }
+        
+        footer {
+            margin-top: 30px;
+            color: #a0aec0;
+            font-size: 0.9rem;
+        }
+        
+        footer a {
+            color: #667eea;
+            text-decoration: none;
+        }
+        
+        footer a:hover {
+            text-decoration: underline;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            #viewer-parent {
+                height: 400px;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            button {
+                width: 100%;
+                max-width: 300px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Rerun Web Viewer Demo</h1>
+        <p class="subtitle">Visualizing 3D data with @rerun-io/web-viewer v0.28.1</p>
+        
+        <div class="viewer-container">
+            <div id="viewer-parent">
+                <div class="loading" id="loading">Loading Rerun Web Viewer...</div>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button id="start-btn">Start Viewer</button>
+            <button id="stop-btn" class="secondary" disabled>Stop Viewer</button>
+            <button id="reload-btn">Reload Data</button>
+        </div>
+        
+        <div class="info">
+            <h3>About this demo</h3>
+            <p>This example uses the <code>@rerun-io/web-viewer</code> package to visualize 3D data from a remote RRD file.</p>
+            <p>The RRD file is loaded from: <code>https://app.rerun.io/version/0.28.1/examples/dna.rrd</code></p>
+            
+            <div class="code-block">
+// Example code from your snippet:<br/>
+import { WebViewer } from "@rerun-io/web-viewer";<br/>
+<br/>
+const rrd = "https://app.rerun.io/version/0.28.1/examples/dna.rrd";<br/>
+const parentElement = document.getElementById("viewer-parent");<br/>
+<br/>
+const viewer = new WebViewer();<br/>
+await viewer.start(rrd, parentElement, { width: "100%", height: "100%" });<br/>
+// …<br/>
+viewer.stop();
+            </div>
+            
+            <p>The viewer displays a 3D visualization of DNA molecule data. You can interact with the visualization using mouse controls:</p>
+            <ul style="color: #4a5568; margin-left: 20px; line-height: 1.6;">
+                <li><strong>Left-click + drag</strong>: Rotate the view</li>
+                <li><strong>Right-click + drag</strong>: Pan the view</li>
+                <li><strong>Scroll wheel</strong>: Zoom in/out</li>
+            </ul>
+        </div>
+        
+        <footer>
+            <p>Powered by <a href="https://rerun.io" target="_blank">Rerun.io</a> • 
+            <a href="https://github.com/rerun-io/web-viewer" target="_blank">GitHub Repository</a> • 
+            <a href="https://ref.rerun.io/docs/js/0.28.1/web-viewer/index.html" target="_blank">Documentation</a></p>
+        </footer>
+    </div>
+
+    <script type="module">
+        // Use CDN version to avoid module loading issues
+        import { WebViewer } from 'https://unpkg.com/@rerun-io/web-viewer@0.28.1/index.js';
+        
+        const rrd = "https://app.rerun.io/version/0.28.1/examples/dna.rrd";
+        const parentElement = document.getElementById("viewer-parent");
+        const loadingElement = document.getElementById("loading");
+        const startBtn = document.getElementById("start-btn");
+        const stopBtn = document.getElementById("stop-btn");
+        const reloadBtn = document.getElementById("reload-btn");
+        
+        let viewer = null;
+        let isRunning = false;
+        
+        async function startViewer() {
+            if (isRunning) return;
+            
+            try {
+                loadingElement.textContent = "Initializing WebViewer...";
+                startBtn.disabled = true;
+                stopBtn.disabled = false;
+                
+                viewer = new WebViewer();
+                await viewer.start(rrd, parentElement, { 
+                    width: "100%", 
+                    height: "100%",
+                    hide_welcome_screen: false
+                });
+                
+                loadingElement.style.display = "none";
+                isRunning = true;
+                console.log("Rerun Web Viewer started successfully!");
+            } catch (error) {
+                console.error("Failed to start viewer:", error);
+                loadingElement.textContent = `Error: ${error.message}`;
+                loadingElement.style.color = "#e53e3e";
+                startBtn.disabled = false;
+                stopBtn.disabled = true;
+            }
+        }
+        
+        function stopViewer() {
+            if (!isRunning || !viewer) return;
+            
+            try {
+                viewer.stop();
+                viewer = null;
+                isRunning = false;
+                
+                loadingElement.style.display = "block";
+                loadingElement.textContent = "Viewer stopped. Click 'Start Viewer' to restart.";
+                loadingElement.style.color = "#4a5568";
+                
+                startBtn.disabled = false;
+                stopBtn.disabled = true;
+                
+                console.log("Rerun Web Viewer stopped.");
+            } catch (error) {
+                console.error("Failed to stop viewer:", error);
+            }
+        }
+        
+        async function reloadViewer() {
+            if (isRunning) {
+                stopViewer();
+                // Small delay to ensure clean stop
+                await new Promise(resolve => setTimeout(resolve, 500));
+            }
+            await startViewer();
+        }
+        
+        // Event listeners
+        startBtn.addEventListener("click", startViewer);
+        stopBtn.addEventListener("click", stopViewer);
+        reloadBtn.addEventListener("click", reloadViewer);
+        
+        // Auto-start on page load
+        window.addEventListener("DOMContentLoaded", () => {
+            console.log("Page loaded, starting viewer automatically...");
+            startViewer();
+        });
+        
+        // Handle errors
+        window.addEventListener("error", (event) => {
+            console.error("Global error:", event.error);
+            loadingElement.textContent = `Error: ${event.message}`;
+            loadingElement.style.color = "#e53e3e";
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+{
+  "dependencies": {
+    "@rerun-io/web-viewer": "^0.28.1"
+  }
+}
